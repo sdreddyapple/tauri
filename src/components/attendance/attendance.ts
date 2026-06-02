@@ -58,8 +58,9 @@ export class Attendance implements OnInit {
           day: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'][dayOfWeek],
           existingentry: existingEntry.length > 0
         };
-
-        this.attendances.push(attendanceRecord);
+        if(attendanceRecord.enabled){
+          this.attendances.push(attendanceRecord);
+        }
       }
     }
 
@@ -185,7 +186,7 @@ async updateAttendance(attendance: any): Promise<string | null> {
     getDateRange(inputDate:string) {
       const targetDate = new Date(inputDate);
       const results = [];
-        for (let i = -5; i <= 5; i++) {
+        for (let i = -30; i <= 30; i++) {
             let current = new Date(targetDate);
             current.setDate(targetDate.getDate() + i);
             results.push(current.toISOString().split('T')[0]);

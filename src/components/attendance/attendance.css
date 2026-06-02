@@ -22,6 +22,17 @@
 .right-side {
   background-color: #f9f9f9;
   max-width: 650px;
+  padding:auto;
+  /* padding-top:60%; */
+  /* padding-bottom:500px; */
+}
+
+.preview-card{
+  overflow: scroll;
+  padding:auto;
+  height:100%;
+  overflow: scroll;
+  padding-bottom:400px;
 }
 
 .form-card, .preview-card {
@@ -78,6 +89,7 @@ input { padding: 10px; border: 1px solid #ccc; border-radius: 6px; }
   color: white !important;
   border: 2px solid #1cb783;
 }
+
 
 
 .process-btn:hover{
