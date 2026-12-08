@@ -1,18 +1,20 @@
 <div class="split-container">
   <div class="side left-side">
     <div class="form-card">
-      <h2>New Assignment Details</h2>
+      <div class="card-header">
+        <h2>New Assignment Details</h2>
+        <p class="subtitle">Select user, line, and reference date</p>
+      </div>
 
       <div class="input-group">
         <label for="userSelect">User</label>
         <div class="select-wrapper">
           <select id="userSelect" [(ngModel)]="selecteduserno" (change)="onUserChange()">
             <option value="" disabled selected>Select a user...</option>
-            @for (user of userdrops; track user.id) {
+            @for (user of userdrops; track user.tag) {
               <option [value]="user.tag">{{ user.username }} ({{ user.tag }})</option>
             }
           </select>
-          <span class="select-arrow"></span>
         </div>
       </div>
 
@@ -21,174 +23,279 @@
         <div class="select-wrapper">
           <select id="lineSelect" [(ngModel)]="selectedlineno" (change)="onLineChange()">
             <option value="" disabled selected>Select a line...</option>
-            @for (line of linedrops; track line.id) {
+            @for (line of linedrops; track line.lineno) {
               <option [value]="line.lineno">{{ line.linename }} ({{ line.lineno }})</option>
             }
           </select>
-          <span class="select-arrow"></span>
         </div>
       </div>
 
       <div class="input-group">
-        <label>Select Date</label>
+        <div class="label-row">
+          <label for="entryDateInput">Select Date</label>
+          <button type="button" (click)="resetdate('entry')" class="reset-link">Reset</button>
+        </div>
         <div class="date-input-wrapper">
-          <input type="date" [(ngModel)]="entryDate">
-          <button type="button" (click)="resetdate('from')" class="reset-link">Reset</button>
+          <input id="entryDateInput" type="date" [(ngModel)]="entryDate">
         </div>
       </div>
 
-      <button class="submit-btn" (click)="processInputs()">
-        <span>Process</span>
-      </button>
-      <button class="submit-btn" (click)="showData()">
-        <span>Show Data</span>
-      </button>
+      <div class="action-row">
+        <button type="button" class="submit-btn" (click)="processInputs()">
+          <span>Process</span>
+        </button>
+        <button type="button" class="submit-btn secondary-btn" (click)="showData()">
+          <span>Show Data</span>
+        </button>
+      </div>
     </div>
   </div>
 
   <div class="side right-side">
-    <div class="preview-card" *ngIf="currscreen=='entry'">
-      <h3>Attendance Entry Sheet</h3>
-        <table>
-            <tr>
-                <td>User</td><td>{{selecteduserno}} -{{selectedusername}}</td>
-            </tr>
-            <tr>
-                <td>Line</td><td>{{selectedlineno}}</td>
-            </tr>
-            <tr>
-                <td>Date</td><td>{{entryDate}}</td>
-            </tr>
-        </table>
-        <hr class="divider">
+    @if (currscreen === 'init') {
+      <div class="preview-card empty-state-card">
+        <h3>Attendance Workspace</h3>
+        <p class="subtitle">Select a User, Line, and Date on the left, then click <strong>Process</strong> or <strong>Show Data</strong>.</p>
+      </div>
+    }
+
+    @if (currscreen === 'entry') {
+      <div class="preview-card">
+        <div class="sheet-top">
+          <h3>Attendance Entry Sheet</h3>
+          <div class="meta-bar">
+            <span class="meta-pill"><strong>User:</strong> {{ selecteduserno }} - {{ selectedusername }}</span>
+            <span class="meta-pill"><strong>Line:</strong> {{ selectedlineno }}</span>
+            <span class="meta-pill"><strong>Date:</strong> {{ formatForDisplay(entryDate) }}</span>
+          </div>
+        </div>
+
         @if (isSaving) {
-            <div class="spinner-container">
+          <div class="spinner-container">
             <div class="loading-spinner"></div>
             <p>Syncing with Database...</p>
-            </div>
+          </div>
         }
+
         <div [class.dimmed]="isSaving">
-        <table *ngFor="let attendance of attendances">
-           <tr>
-                <td [class.bluetext]="attendance.enabled" [class.disabled-text]="!attendance.enabled">
-                    {{ attendance.date }} - {{attendance.day}}
-                </td>
-                <td>
-                    <button 
-                        class="process-btn status-btn present" 
-                        [class.active]="attendance.status === 'PRESENT'" 
-                        [disabled]="!attendance.enabled"
-                        (click)="markAttendance(attendance, 'PRESENT')">
-                        Present
-                        
-                    </button>
+          <div class="attendance-table-wrapper">
+            <table class="attendance-table">
+              <thead>
+                <tr>
+                  <th>Date &amp; Day</th>
+                  <th>Session</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
 
-                    <button 
-                        class="process-btn status-btn absent" 
-                        [class.active]="attendance.status === 'ABSENT'" 
-                        [disabled]="!attendance.enabled"
-                        (click)="markAttendance(attendance, 'ABSENT')">
-                        Absent
-                    </button>
+              @for (card of attendances; track card.date) {
+                <tbody class="date-group" [class.disabled-group]="!card.enabled">
+                  <tr>
+                    <td rowspan="2" class="date-cell">
+                      <div class="date-primary">{{ formatForDisplay(card.date) }}</div>
+                      <span class="day-badge">{{ card.day }}</span>
+                    </td>
 
-                    <button 
-                        class="process-btn status-btn no-entry" 
-                        [class.active]="attendance.status === 'NO ENTRY'" 
-                        [disabled]="!attendance.enabled"
-                        (click)="markAttendance(attendance, 'NO ENTRY')">
-                        No Entry
-                    </button>
-                </td>
-            </tr>
-        </table>
+                    <td class="session-cell">
+                      <span class="session-pill morning">Morning</span>
+                    </td>
 
-        <button class="submit-btn"  (click)="save()">Save</button>
+                    <td class="actions-cell">
+                      <div class="btn-group">
+                        <button
+                          type="button"
+                          class="process-btn status-btn present"
+                          [class.active]="card.morning.status === 'PRESENT'"
+                          [disabled]="!card.enabled"
+                          (click)="markAttendance(card, 'MORNING', 'PRESENT')">
+                          Present
+                        </button>
+
+                        <button
+                          type="button"
+                          class="process-btn status-btn absent"
+                          [class.active]="card.morning.status === 'ABSENT'"
+                          [disabled]="!card.enabled"
+                          (click)="markAttendance(card, 'MORNING', 'ABSENT')">
+                          Absent
+                        </button>
+
+                        <button
+                          type="button"
+                          class="process-btn status-btn no-entry"
+                          [class.active]="card.morning.status === 'NO ENTRY'"
+                          [disabled]="!card.enabled"
+                          (click)="markAttendance(card, 'MORNING', 'NO ENTRY')">
+                          No Entry
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+
+                  <tr>
+                    <td class="session-cell">
+                      <span class="session-pill evening">Evening</span>
+                    </td>
+
+                    <td class="actions-cell">
+                      <div class="btn-group">
+                        <button
+                          type="button"
+                          class="process-btn status-btn present"
+                          [class.active]="card.evening.status === 'PRESENT'"
+                          [disabled]="!card.enabled"
+                          (click)="markAttendance(card, 'EVENING', 'PRESENT')">
+                          Present
+                        </button>
+
+                        <button
+                          type="button"
+                          class="process-btn status-btn absent"
+                          [class.active]="card.evening.status === 'ABSENT'"
+                          [disabled]="!card.enabled"
+                          (click)="markAttendance(card, 'EVENING', 'ABSENT')">
+                          Absent
+                        </button>
+
+                        <button
+                          type="button"
+                          class="process-btn status-btn no-entry"
+                          [class.active]="card.evening.status === 'NO ENTRY'"
+                          [disabled]="!card.enabled"
+                          (click)="markAttendance(card, 'EVENING', 'NO ENTRY')">
+                          No Entry
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                </tbody>
+              } @empty {
+                <tbody>
+                  <tr>
+                    <td colspan="3" class="empty-cell">No records found for this date range.</td>
+                  </tr>
+                </tbody>
+              }
+            </table>
+          </div>
+
+          <button type="button" class="submit-btn save-btn" (click)="save()">
+            <span>Save</span>
+          </button>
         </div>
       </div>
-    <div class="preview-card" *ngIf="currscreen=='view'">
-      <h3>Attendance Sheet</h3>
-        <table>
-            <tr>
-                <td>User</td><td>{{selecteduserno}} -{{selectedusername}}</td>
-            </tr>
-            <tr>
-                <td>Line</td><td>{{selectedlineno}}</td>
-            </tr>
-            <tr>
-                <td>Date</td><td>{{formatForDisplay(viewDate)}}</td>
-            </tr>
-        </table>
-        <hr class="divider">
-        <div class="input-group">
-        <label>Select Date</label>
-        <div class="date-input-wrapper">
-          <input type="date" [(ngModel)]="viewDate">
-        </div>
-        <button class="submit-btn toppad" (click)="fetchvalues()">Fetch</button>
-        <h3>Summary</h3>
-        <table class="summary-table">
-            <thead>
-                <tr>
-                    <th>Status</th>
-                    <th>Count</th>
-                </tr>
-            </thead>
-            <tbody>
-                @for (entry of existingEntries; track entry.status) {
-                    <tr>
-                        <td class="status-label">{{ entry.status }}</td>
-                        <td class="count-value">{{ entry.total }}</td>
-                    </tr>
-                } @empty {
-                    <tr>
-                        <td colspan="2">No data found for this period.</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-        <hr/>
-        <h3>Absent Dates</h3>
-        <table class="summary-table">
-            <thead>
-                <tr>
-                    <th>Date</th>
-                </tr>
-            </thead>
-            <tbody>
-                @for (entry of absentDays; track entry.date) {
-                    <tr>
-                        <td class="status-label">{{ formatForDisplay(entry.date) }}</td>
-                    </tr>
-                } @empty {
-                    <tr>
-                        <td class="empty-state">No absent records found.</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-        <hr/>
-        <h3>Present Dates</h3>
-        <table class="summary-table">
-            <thead>
-                <tr>
-                    <th>Date</th>
-                </tr>
-            </thead>
-            <tbody>
-                @for (entry of presentDays; track entry.date) {
-                    <tr>
-                        <td class="status-label">{{ formatForDisplay(entry.date) }}</td>
-                    </tr>
-                } @empty {
-                    <tr>
-                        <td class="empty-state">No present records found.</td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-      </div>
-        
-      </div>
+    }
 
+    @if (currscreen === 'view') {
+      <div class="preview-card">
+        <div class="sheet-top">
+          <h3>Attendance Sheet</h3>
+          <div class="meta-bar">
+            <span class="meta-pill"><strong>User:</strong> {{ selecteduserno }} - {{ selectedusername }}</span>
+            <span class="meta-pill"><strong>Line:</strong> {{ selectedlineno }}</span>
+            <span class="meta-pill"><strong>Date:</strong> {{ formatForDisplay(viewDate) }}</span>
+          </div>
+        </div>
+
+        <div class="filter-inline">
+          <div class="input-group filter-grow">
+            <label for="viewDateInput">Select Date</label>
+            <div class="date-input-wrapper">
+              <input id="viewDateInput" type="date" [(ngModel)]="viewDate">
+            </div>
+          </div>
+          <button type="button" class="submit-btn fetch-btn" (click)="fetchvalues()">
+            <span>Fetch</span>
+          </button>
+        </div>
+
+        <h4 class="section-heading">Summary</h4>
+        <div class="attendance-table-wrapper">
+          <table class="summary-table">
+            <thead>
+              <tr>
+                <th>Session</th>
+                <th>Status</th>
+                <th>Count</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (entry of existingEntries; track entry.session + '-' + entry.status) {
+                <tr>
+                  <td>
+                    <span
+                      class="session-pill"
+                      [class.morning]="entry.session === 'MORNING'"
+                      [class.evening]="entry.session === 'EVENING'">
+                      {{ entry.session }}
+                    </span>
+                  </td>
+                  <td class="status-label">{{ entry.status }}</td>
+                  <td class="count-value">{{ entry.total }}</td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="3" class="empty-cell">No data found for this period.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <div class="two-col-reports">
+          <div>
+            <h4 class="section-heading">Absent Dates</h4>
+            <div class="attendance-table-wrapper">
+              <table class="summary-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Session</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of absentDays; track entry.date + '-' + entry.session) {
+                    <tr>
+                      <td class="status-label">{{ formatForDisplay(entry.date) }}</td>
+                      <td>{{ entry.session }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="2" class="empty-cell">No absent records found.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div>
+            <h4 class="section-heading">Present Dates</h4>
+            <div class="attendance-table-wrapper">
+              <table class="summary-table">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Session</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (entry of presentDays; track entry.date + '-' + entry.session) {
+                    <tr>
+                      <td class="status-label">{{ formatForDisplay(entry.date) }}</td>
+                      <td>{{ entry.session }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="2" class="empty-cell">No present records found.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
   </div>
 </div>

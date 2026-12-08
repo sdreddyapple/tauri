@@ -27,4 +27,10 @@ export class AppComponent {
     const appWindow = getCurrentWindow();
     await appWindow.close();
   }
+
+  isSidebarCollapsed = false;
+
+toggleSidebar(): void {
+  this.isSidebarCollapsed = !this.isSidebarCollapsed;
+}
 }
