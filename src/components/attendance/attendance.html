@@ -35,8 +35,71 @@
           <label for="entryDateInput">Select Date</label>
           <button type="button" (click)="resetdate('entry')" class="reset-link">Reset</button>
         </div>
-        <div class="date-input-wrapper">
-          <input id="entryDateInput" type="date" [(ngModel)]="entryDate">
+        <div class="date-picker-anchor">
+          <div class="date-input-wrapper">
+            <input id="entryDateInput" type="date" [(ngModel)]="entryDate">
+            <button
+              type="button"
+              class="calendar-jump-btn"
+              (click)="togglePicker('entry')"
+              title="Jump by Month or Year">
+              Calendar
+            </button>
+          </div>
+
+          @if (activePicker === 'entry') {
+            <div class="picker-popover">
+              <div class="picker-nav">
+                <button type="button" class="nav-btn" (click)="stepMonth(-1)" title="Previous Month">&lsaquo;</button>
+
+                <div class="picker-selectors">
+                  <select
+                    aria-label="Select Month"
+                    [ngModel]="pickerMonth"
+                    (ngModelChange)="onPickerMonthChange($event)">
+                    @for (name of monthNames; track name; let idx = $index) {
+                      <option [ngValue]="idx">{{ name }}</option>
+                    }
+                  </select>
+
+                  <select
+                    aria-label="Select Year"
+                    [ngModel]="pickerYear"
+                    (ngModelChange)="onPickerYearChange($event)">
+                    @for (yr of yearOptions; track yr) {
+                      <option [ngValue]="yr">{{ yr }}</option>
+                    }
+                  </select>
+                </div>
+
+                <button type="button" class="nav-btn" (click)="stepMonth(1)" title="Next Month">&rsaquo;</button>
+              </div>
+
+              <div class="picker-weekdays">
+                @for (wd of weekdayLabels; track wd) {
+                  <span>{{ wd }}</span>
+                }
+              </div>
+
+              <div class="picker-grid">
+                @for (cell of calendarCells; track cell.isoDate) {
+                  <button
+                    type="button"
+                    class="day-btn"
+                    [class.outside-month]="!cell.inMonth"
+                    [class.selected]="cell.isoDate === entryDate"
+                    (click)="selectCalendarDate(cell.isoDate)">
+                    {{ cell.dayNumber }}
+                  </button>
+                }
+              </div>
+
+              <div class="picker-footer">
+                <button type="button" class="today-btn" (click)="jumpToToday()">Jump to Today</button>
+                <button type="button" class="today-btn" (click)="closePicker()">Close</button>
+              </div>
+            </div>
+          }
         </div>
       </div>
 
@@ -188,24 +251,127 @@
 
     @if (currscreen === 'view') {
       <div class="preview-card">
+        <div class="print-report-header">
+          <h2 class="print-title">Attendance Report</h2>
+          <table class="print-meta-table">
+            <thead>
+              <tr>
+                <th>User Name</th>
+                <th>Line Name</th>
+                <th>From Date</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>{{ selectedusername ? selectedusername + ' (' + selecteduserno + ')' : selecteduserno }}</td>
+                <td>{{ selectedlinename ? selectedlinename + ' (' + selectedlineno + ')' : selectedlineno }}</td>
+                <td>{{ formatForDisplay(viewDate) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
         <div class="sheet-top">
           <h3>Attendance Sheet</h3>
           <div class="meta-bar">
             <span class="meta-pill"><strong>User:</strong> {{ selecteduserno }} - {{ selectedusername }}</span>
-            <span class="meta-pill"><strong>Line:</strong> {{ selectedlineno }}</span>
-            <span class="meta-pill"><strong>Date:</strong> {{ formatForDisplay(viewDate) }}</span>
+            <span class="meta-pill"><strong>Line:</strong> {{ selectedlinename || selectedlineno }}</span>
+            <span class="meta-pill"><strong>From Date:</strong> {{ formatForDisplay(viewDate) }}</span>
           </div>
         </div>
 
         <div class="filter-inline">
           <div class="input-group filter-grow">
             <label for="viewDateInput">Select Date</label>
-            <div class="date-input-wrapper">
-              <input id="viewDateInput" type="date" [(ngModel)]="viewDate">
+            <div class="date-picker-anchor">
+              <div class="date-input-wrapper">
+                <input id="viewDateInput" type="date" [(ngModel)]="viewDate">
+                <button
+                  type="button"
+                  class="calendar-jump-btn"
+                  (click)="togglePicker('view')"
+                  title="Jump by Month or Year">
+                  Calendar
+                </button>
+              </div>
+
+              @if (activePicker === 'view') {
+                <div class="picker-popover">
+                  <div class="picker-nav">
+                    <button type="button" class="nav-btn" (click)="stepMonth(-1)" title="Previous Month">&lsaquo;</button>
+
+                    <div class="picker-selectors">
+                      <select
+                        aria-label="Select Month"
+                        [ngModel]="pickerMonth"
+                        (ngModelChange)="onPickerMonthChange($event)">
+                        @for (name of monthNames; track name; let idx = $index) {
+                          <option [ngValue]="idx">{{ name }}</option>
+                        }
+                      </select>
+
+                      <select
+                        aria-label="Select Year"
+                        [ngModel]="pickerYear"
+                        (ngModelChange)="onPickerYearChange($event)">
+                        @for (yr of yearOptions; track yr) {
+                          <option [ngValue]="yr">{{ yr }}</option>
+                        }
+                      </select>
+                    </div>
+
+                    <button type="button" class="nav-btn" (click)="stepMonth(1)" title="Next Month">&rsaquo;</button>
+                  </div>
+
+                  <div class="picker-weekdays">
+                    @for (wd of weekdayLabels; track wd) {
+                      <span>{{ wd }}</span>
+                    }
+                  </div>
+
+                  <div class="picker-grid">
+                    @for (cell of calendarCells; track cell.isoDate) {
+                      <button
+                        type="button"
+                        class="day-btn"
+                        [class.outside-month]="!cell.inMonth"
+                        [class.selected]="cell.isoDate === viewDate"
+                        (click)="selectCalendarDate(cell.isoDate)">
+                        {{ cell.dayNumber }}
+                      </button>
+                    }
+                  </div>
+
+                  <div class="picker-footer">
+                    <button type="button" class="today-btn" (click)="jumpToToday()">Jump to Today</button>
+                    <button type="button" class="today-btn" (click)="closePicker()">Close</button>
+                  </div>
+                </div>
+              }
             </div>
           </div>
+
+          <div class="input-group filter-grow">
+            <label for="letterheadSelect">Saved Letterhead</label>
+            <div class="select-wrapper">
+              <select
+                id="letterheadSelect"
+                [ngModel]="selectedLetterheadId"
+                (ngModelChange)="onLetterheadChange($event)">
+                <option [ngValue]="null">Default Report Style (No Letterhead)</option>
+                @for (lh of letterheads; track lh.id) {
+                  <option [ngValue]="lh.id">{{ lh.letterhead_name }}</option>
+                }
+              </select>
+            </div>
+          </div>
+
           <button type="button" class="submit-btn fetch-btn" (click)="fetchvalues()">
             <span>Fetch</span>
+          </button>
+
+          <button type="button" class="submit-btn secondary-btn fetch-btn" (click)="exportPdf()">
+            <span>Export PDF</span>
           </button>
         </div>
 
@@ -214,24 +380,17 @@
           <table class="summary-table">
             <thead>
               <tr>
-                <th>Session</th>
                 <th>Status</th>
-                <th>Count</th>
+                <th>Sessions</th>
+                <th>Total Days</th>
               </tr>
             </thead>
             <tbody>
-              @for (entry of existingEntries; track entry.session + '-' + entry.status) {
+              @for (entry of existingEntries; track entry.status) {
                 <tr>
-                  <td>
-                    <span
-                      class="session-pill"
-                      [class.morning]="entry.session === 'MORNING'"
-                      [class.evening]="entry.session === 'EVENING'">
-                      {{ entry.session }}
-                    </span>
-                  </td>
                   <td class="status-label">{{ entry.status }}</td>
-                  <td class="count-value">{{ entry.total }}</td>
+                  <td>{{ entry.sessionCount }}</td>
+                  <td class="count-value">{{ entry.totalDays }}</td>
                 </tr>
               } @empty {
                 <tr>
@@ -250,14 +409,21 @@
                 <thead>
                   <tr>
                     <th>Date</th>
-                    <th>Session</th>
+                    <th>Day Type</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (entry of absentDays; track entry.date + '-' + entry.session) {
+                  @for (entry of absentDays; track entry.date + '-' + entry.dayType) {
                     <tr>
                       <td class="status-label">{{ formatForDisplay(entry.date) }}</td>
-                      <td>{{ entry.session }}</td>
+                      <td>
+                        <span
+                          class="session-pill"
+                          [class.morning]="entry.dayType === 'Full Day'"
+                          [class.evening]="entry.dayType !== 'Full Day'">
+                          {{ entry.dayType }}
+                        </span>
+                      </td>
                     </tr>
                   } @empty {
                     <tr>
@@ -276,14 +442,21 @@
                 <thead>
                   <tr>
                     <th>Date</th>
-                    <th>Session</th>
+                    <th>Day Type</th>
                   </tr>
                 </thead>
                 <tbody>
-                  @for (entry of presentDays; track entry.date + '-' + entry.session) {
+                  @for (entry of presentDays; track entry.date + '-' + entry.dayType) {
                     <tr>
                       <td class="status-label">{{ formatForDisplay(entry.date) }}</td>
-                      <td>{{ entry.session }}</td>
+                      <td>
+                        <span
+                          class="session-pill"
+                          [class.morning]="entry.dayType === 'Full Day'"
+                          [class.evening]="entry.dayType !== 'Full Day'">
+                          {{ entry.dayType }}
+                        </span>
+                      </td>
                     </tr>
                   } @empty {
                     <tr>

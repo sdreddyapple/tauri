@@ -5,6 +5,7 @@ import { Assignment } from "../components/assignment/assignment";
 import { Home } from "./home/home";
 import { Attendance } from "../components/attendance/attendance";
 import { DataManagement } from "../components/data-management/data-management";
+import { Letterhead } from "../components/letter-head/letter-head";
 
 export const routes: Routes = [
     { path: '', redirectTo: 'home', pathMatch: 'full' }, // Land here on startup
@@ -14,4 +15,5 @@ export const routes: Routes = [
     { path: 'assign', component: Assignment },
     { path: 'attendance', component: Attendance },
     { path: 'data-management', component: DataManagement },
+    { path: 'letterHead', component: Letterhead },
 ];

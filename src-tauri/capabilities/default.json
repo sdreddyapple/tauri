@@ -16,6 +16,7 @@
     "core:window:allow-close",
     "fs:default",
     "fs:allow-copy-file",
+    "fs:allow-write-text-file",
     {
       "identifier": "fs:allow-appdata-read-recursive",
       "allow": [{ "path": "$APPDATA/**" }]
